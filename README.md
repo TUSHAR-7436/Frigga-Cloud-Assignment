@@ -36,7 +36,7 @@ With the local API running, execute `cd backend && npm run demo` from the projec
 | Register and sign in | 201, then 200 with a session token |
 | Request 1.5 units | 400, with a whole-number validation message |
 | Request 2 units of O+ for tomorrow | 201, then a fresh read shows pending |
-| Cancel as the owner | 200, then a fresh read shows cancelled |
+| Cancel as the owner | 200, then a repeat cancellation returns 404 and a fresh read shows cancelled |
 
 For a visual walkthrough, sign up as a patient, open /create-request, enter Demo Hospital, Demo Road, 0000000000 and a future time. Submit, open your requests on the dashboard, cancel and refresh. Confirm the request no longer appears in the pending feed.
 
@@ -49,19 +49,20 @@ For a visual walkthrough, sign up as a patient, open /create-request, enter Demo
 
 ## Verification and limits
 
-Run `npm test` in backend and `npm run build` in frontend. The 11 passing Node tests exercise Express handlers, bcrypt, JWT, Mongoose validation, invalid inputs and ownership checks. Database calls use test doubles. The React production build passed with warnings. The live MongoDB demo and browser workflow still need verification. The bank portal, camps and exports are outside this test suite.
+Run `npm test` in backend and `npm run build` in frontend. The 14 passing Node tests exercise Express handlers, bcrypt, JWT, Mongoose validation, invalid inputs and ownership checks. Database calls use test doubles. The React production build passed with warnings. The live MongoDB demo and browser workflow still need verification. The bank portal, camps and exports are outside this test suite.
 
 This prototype displays patient names and contact numbers to signed-in users. Use synthetic data only. It does not verify identity, clinical eligibility or current blood availability. Updates depend on fetching fresh data. Google sign-in was removed because the previous endpoint trusted client-supplied identity fields.
 
 ## Code0 development log
 
-Pending. The extension was unavailable during this revision. Codex assisted with the changes and tests. The following are proposed Code0 activities, not completed usage claims.
+This revision used the **CodeZero AI IDE (Frigga Labs) in VS Code**, working from commit `5896268`. The Functions view had no index yet, so the review used Git Tree and its file diffs. Codex assisted with implementation and test execution. No generated Code0 chat answer was used.
 
-| Activity to run in Code0 | Independent check to record alongside the suggestion and outcome |
-| --- | --- |
-| Trace deadline handling from CreateRequest.jsx to requests.js and suggest a boundary test | Try a past time and a future time on the same day. Record the API results. |
-| Review both cancellation routes for ownership and stale updates | Run the cancellation tests and attempt a second cancellation in the local demo. |
-| Identify missing validation tests for hospital and phone fields | Add the proposed cases, run npm test and record the actual results and any rejected suggestions. |
+| Development activity | How Code0 helped | Independent check and outcome |
+| --- | --- | --- |
+| Check deadline handling | I used Git Tree to locate the React request form and Express handler in the same revision. | I checked the form’s ISO conversion against the server clock comparison. A fixed-clock test rejects an invalid date and the exact cutoff expressed in IST, and accepts one second later in UTC. |
+| Extend form validation tests | Comparing the request route and test diffs showed coverage for units and blood group but gaps for hospital and contact fields. | I exercised two malformed phone numbers, a blank hospital name and a missing address. All four returned 400 with zero writes. |
+| Check cancellation permissions | I used the route and test diffs to compare the two cancellation paths. The existing ownership test exercised PATCH. | I added a PUT regression test and inspected the filter passed to Mongoose. It included the ID, authenticated user and pending status. An unmatched update returned 404. |
+| Review the database demo | Git Tree showed the new workflow using MongoDB 7 and running the demo. I checked the tracked file list for inherited deployment scripts. | Only the test workflow is present. I extended the demo to repeat cancellation and check the stored state, then syntax-checked it. The live result requires a successful Actions run. |
 
 ## License
 

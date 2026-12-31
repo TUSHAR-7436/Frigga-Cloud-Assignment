@@ -27,6 +27,7 @@ async function demo() {
   }
   await check('pending');
   await api('PATCH', '/requests/' + row._id + '/status', { status: 'cancelled' });
+  await api('PATCH', '/requests/' + row._id + '/status', { status: 'cancelled' }, 404);
   await check('cancelled');
 }
 demo().catch(error => { console.error(error.message, error.cause?.message || ''); process.exitCode = 1; });

@@ -82,3 +82,35 @@ test('registration hashes password, duplicate fails, login signs correct user', 
   const result = await post('/login', body);
   assert.equal(jwt.verify(result.data.token, process.env.JWT_SECRET).userId, String(saved._id));
 });
+
+test('deadline must be strictly later than the server clock', async t => {
+  const now = Date.parse('2030-01-01T10:00:00Z');
+  t.mock.method(Date, 'now', () => now);
+  const create = t.mock.method(Model, 'create', async fields => new Model(fields));
+  for (const [requiredBy, expected] of [
+    ['not-a-date', 400],
+    ['2030-01-01T15:30:00+05:30', 400],
+    ['2030-01-01T10:00:01.000Z', 201]
+  ]) {
+    assert.equal((await call('POST', '/', { ...valid, requiredBy })).code, expected);
+  }
+  assert.equal(create.mock.callCount(), 1);
+});
+
+test('invalid contact or hospital details never reach storage', async t => {
+  const create = t.mock.method(Model, 'create', async () => null);
+  for (const change of [
+    { contactNumber: '123abc4567' }, { contactNumber: '123456' },
+    { hospital: { name: '   ', address: 'Road' } }, { hospital: { name: 'Demo' } }
+  ]) {
+    assert.equal((await call('POST', '/', { ...valid, ...change })).code, 400);
+  }
+  assert.equal(create.mock.callCount(), 0);
+});
+
+test('legacy PUT also scopes cancellation to the pending owner record', async t => {
+  const update = t.mock.method(Model, 'findOneAndUpdate', async () => null);
+  const result = await call('PUT', '/' + id, { status: 'cancelled' }, id);
+  assert.equal(result.code, 404);
+  assert.deepEqual(update.mock.calls[0].arguments[0], { _id: id, requestedBy: id, status: 'pending' });
+});
