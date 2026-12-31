@@ -21,7 +21,7 @@ Keep that terminal open. Wait for the MongoDB connection message. In a second te
 
 ```sh
 cd frontend
-npm ci
+npm ci --legacy-peer-deps
 npm start
 ```
 
